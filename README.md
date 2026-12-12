@@ -8,6 +8,12 @@ A framework for writing fast and correct applications using the koka language.
 
 > This software is very ALPHA!
 
+## The Idea
+
+![](./oakly-frontend.svg)
+
+![](./oakly-fullstack-2fe.svg)
+
 ## Features
 
 - Write your fontend in a Elm Style
