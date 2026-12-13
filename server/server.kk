@@ -7,9 +7,7 @@ import msgpack
 import std/os/file
 import std/os/path
 import std/os/dir
-import base64
 import zset
-import base64
 
 extern import
   c file "mongoose-inline.c"
