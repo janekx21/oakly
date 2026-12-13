@@ -1,14 +1,14 @@
 {
-  description = "MessagePack codecs for Koka, backed by msgpack-c";
+  description = "Oakly flake";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
   inputs.flake-utils.url = "github:numtide/flake-utils";
 
   outputs =
     {
-      self,
       nixpkgs,
       flake-utils,
+      ...
     }:
     flake-utils.lib.eachDefaultSystem (
       system:
@@ -28,10 +28,14 @@
             python3
             pnpm
             nodejs
-            watchexec
-            http-server
-            devd
             just
+
+            # Running example
+            watchexec
+
+            # Running dev server for frontend
+            devd
+
           ];
           shellHook = ''
             export LANG=C.UTF-8 LC_ALL=C.UTF-8

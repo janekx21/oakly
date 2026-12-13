@@ -5,15 +5,15 @@ default:
 
 # Run the backend once
 backend-once:
-    eval koka $KFLAGS -e backend.kk
+    eval koka -v0 $KFLAGS -e backend.kk
 
 # Run the backend, recompiling and restarting on changes
-backend:
+backend-watch:
     watchexec -r -e kk,c,h -i 'dist/**' -i '.koka/**' -- just backend-once
 
 # Build the client once
 client-build:
-    koka '-imsgpack;vdom;' --target jsweb --outputdir dist -c client.kk -r
+    koka -v0 '-imsgpack;vdom;' --target jsweb --outputdir dist -c client.kk -r
 
 # Rebuild the client on changes
 client-watch:
@@ -25,11 +25,11 @@ client-serve:
         /api/=http://127.0.0.1:8000 \
         dist
  
-# backend + client watcher + static file backend, all at once (Ctrl-C stops everything)
+# backend watcher + client watcher + static file backend, all at once (Ctrl-C stops everything)
 dev:
     #!/usr/bin/env bash
     set -euo pipefail
     trap 'kill 0' EXIT
-    just backend &
+    just backend-watch &
     just client-watch &
     just client-serve
