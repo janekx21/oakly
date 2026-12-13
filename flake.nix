@@ -36,9 +36,9 @@
           shellHook = ''
             export LANG=C.UTF-8 LC_ALL=C.UTF-8
             export MSGPACK_PKG=$(pkg-config --exists msgpack-c && echo msgpack-c || echo msgpack)
-            export KFLAGS="--ccopts=\"-I. $(pkg-config --cflags $MSGPACK_PKG)\" --cclinkopts=\"$(pkg-config --libs $MSGPACK_PKG)\" -imsgpack"
+            export KFLAGS="--ccopts=\"-I. -I../../server $(pkg-config --cflags $MSGPACK_PKG)\" --cclinkopts=\"$(pkg-config --libs $MSGPACK_PKG)\""
 
-            export KOKA_OPTIONS="-imsgpack;vdom;dbsp"
+            export KOKA_OPTIONS="-imsgpack;vdom;dbsp;server;"
           '';
         };
       }

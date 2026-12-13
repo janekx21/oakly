@@ -1,3 +1,5 @@
+export KOKA_OPTIONS := "-i../../msgpack;../../vdom;../../dbsp;../../server;"
+
 default:
     @just --list
 
