@@ -21,10 +21,17 @@ client-watch:
 
 # Serve the built client with live reload, proxying /api to the Koka backend
 client-serve:
-    devd -x main.msgpack --livewatch --address 127.0.0.1 --port 8081 \
+    pushd dist
+    devd -q --livewatch --address 127.0.0.1 --port 8081 \
         /api/=http://127.0.0.1:8000 \
-        dist
+        .
  
+gen:
+    python gen.py common.kk
+
+gen-watch:
+    watchexec -r -e kk -i 'dist/**' -i '.koka/**' -- just gen
+
 # Build both sides; show errors in the browser, otherwise run the backend
 dev-build:
     #!/usr/bin/env bash
@@ -34,8 +41,9 @@ dev-build:
     backup=.koka/index.html.bak
     log=.koka/build.log
     marker='<!-- build-error -->'
+    echo "---------------- Rebuilding ----------------"
 
-    if { just client-build && eval koka -v0 $KFLAGS -c backend.kk; } 2>&1 | tee "$log"; then
+    if { just gen && just client-build && eval koka -v0 $KFLAGS -c backend.kk; } 2>&1 | tee "$log"; then
         # Put the real page back, unless the build already wrote a new one
         if grep -qsF -e "$marker" "$page"; then
             rm "$page"

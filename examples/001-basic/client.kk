@@ -2,6 +2,7 @@ import vdom
 import html
 import events
 import common
+import common-gen
 import msgpack
 import std/num/int32
 
