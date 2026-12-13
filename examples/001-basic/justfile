@@ -25,11 +25,43 @@ client-serve:
         /api/=http://127.0.0.1:8000 \
         dist
  
-# backend watcher + client watcher + static file backend, all at once (Ctrl-C stops everything)
+# Build both sides; show errors in the browser, otherwise run the backend
+dev-build:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    mkdir -p dist .koka
+    page=dist/index.html
+    backup=.koka/index.html.bak
+    log=.koka/build.log
+    marker='<!-- build-error -->'
+
+    if { just client-build && eval koka -v0 $KFLAGS -c backend.kk; } 2>&1 | tee "$log"; then
+        # Put the real page back, unless the build already wrote a new one
+        if grep -qsF -e "$marker" "$page"; then
+            rm "$page"
+            [ -f "$backup" ] && mv "$backup" "$page"
+        fi
+        rm -f "$backup"
+        just backend-once
+    else
+        # Save the real page before overwriting it
+        if [ -f "$page" ] && ! grep -qF -e "$marker" "$page"; then
+            cp "$page" "$backup"
+        fi
+        {
+            echo "$marker"
+            echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Build failed</title></head>'
+            echo '<body><h1>Build failed</h1><pre>'
+            sed -e 's/\x1b\[[0-9;]*m//g' -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' "$log"
+            echo '</pre></body></html>'
+        } > "$page"
+    fi
+
+# build watcher + static file server (Ctrl-C stops everything)
 dev:
     #!/usr/bin/env bash
     set -euo pipefail
     trap 'kill 0' EXIT
-    just backend-watch &
-    just client-watch &
+    mkdir -p dist
+    watchexec -r -e kk,c,h -i 'dist/**' -i '.koka/**' -- just dev-build &
     just client-serve
