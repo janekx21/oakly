@@ -6,6 +6,7 @@ import zset
 pub type to-backend
   FetchPersons
   AddPerson(v : person)
+  RemovePerson( v : person )
 
 pub type to-frontend
   PersonsFetched(value : list<person>)
@@ -15,6 +16,7 @@ pub struct person
   name : string
   age  : int32
   tags : list<string>
+  hair-color : string
 
 pub fun zset/codec(?a/codec : codec<a> ) : codec<zset<a>>
   // list()

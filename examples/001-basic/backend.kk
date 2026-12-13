@@ -51,16 +51,20 @@ fun update-from-frontend(client-id, msg, mo)
   match msg
     FetchPersons -> 
       val (running,outputs) = mo.running.step(Inputs(of-keys([])))
-      trace(encode-exn(mo.inputs).string)
       (mo(running = running), SendToFrontend(client-id, PersonsFetched(outputs.person-view.to-list.map(fst))))
-      // (mo, SendToFrontend(client-id, PersonsFetched(outputs.person-view.to-list.map(fst))))
 
 
     AddPerson(p) ->
       val new-inputs = Inputs(of-keys([p]))
       val (running,outputs) = mo.running.step(new-inputs)
       val next-model = mo(inputs = Inputs(mo.inputs.persons.plus(new-inputs.persons)), running = running)
-      trace(encode-exn(next-model.inputs).string)
+
+      (next-model, SendToFrontend(client-id, PersonsFetched(outputs.person-view.to-list.map(fst))))
+
+    RemovePerson(p) -> 
+      val new-inputs = Inputs(from-list([(p,-1)]))
+      val (running,outputs) = mo.running.step(new-inputs)
+      val next-model = mo(inputs = Inputs(mo.inputs.persons.plus(new-inputs.persons)), running = running)
 
       (next-model, SendToFrontend(client-id, PersonsFetched(outputs.person-view.to-list.map(fst))))
 

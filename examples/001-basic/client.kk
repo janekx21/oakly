@@ -11,6 +11,7 @@ type msg
   GetData
   PushJanek
   SetPersonName(s : string)
+  TryRemovePerson(p : person)
 
 struct model
   person-name : string
@@ -38,9 +39,12 @@ fun update( msg : msg, model : model ) : (model, cmd<msg, common/to-backend>)
     GetData ->
       (model(persons = Loading), SendToBackend(FetchPersons))
     PushJanek ->
-      (model, SendToBackend(AddPerson(Person(model.person-name, 27.int32, ["dings"]))))
+      (model(person-name = ""), SendToBackend(AddPerson(Person(model.person-name, 27.int32, ["dings"], "blue"))))
     SetPersonName(s) ->
       model(person-name = s).Tuple2(cmd/None)
+
+    TryRemovePerson(p) ->
+      (model, SendToBackend(RemovePerson(p)))
 
 fun update-from-backend(msg : to-frontend, model : model)
   match msg
@@ -52,7 +56,7 @@ fun view( model : model ) : node<msg>
     model.persons.show.node,
     button([GetData.on-click], ["get data".node]),
     button([PushJanek.on-click], [text("push " ++ model.person-name ++ " :>")]),
-    input([on-input(SetPersonName)], []),
+    input([on-input(SetPersonName), vdom/Prop("value", model.person-name)], []),
     (
       match model.persons
         Succ(ps) -> div([Style("display", "flex"), Style("flex-direction", "column"), Style("gap", "8px")], ps.map(view-person))
@@ -67,6 +71,9 @@ fun view-person(p : person)
       Style("padding", "8px")
     ],[
     text(p.name)
+    , button([on-click(TryRemovePerson(p))],[
+      text("remove")
+    ])
   ])
 
 

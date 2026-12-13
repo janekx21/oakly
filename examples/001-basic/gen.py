@@ -12,9 +12,8 @@ def show_core(path, flags):
     # A fresh build dir forces a recompile, otherwise no core is printed
     with tempfile.TemporaryDirectory() as build:
         r = subprocess.run(
-            [os.environ.get("KOKA", "koka"), "-l", "--console=raw", "--showcore",
-             f"--builddir={build}",
-             *flags, path.name],
+            [os.environ.get("KOKA", "koka"), "-l", "--console=raw", "--showcore", *flags, path.name],
+             # f"--builddir={build}",
             cwd=path.parent, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode:
         sys.exit(f"koka failed:\n{(r.stdout + r.stderr)[-2000:]}")
