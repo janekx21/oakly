@@ -19,8 +19,6 @@ pub struct person
   hair-color : string
 
 pub fun zset/codec(?a/codec : codec<a> ) : codec<zset<a>>
-  // list()
-  // msgpack/r-3/record inferred type with namespace (uses overloading)
   record(Zset)
     .field("items", list(pair(a/codec, int)), items)
     .finish
