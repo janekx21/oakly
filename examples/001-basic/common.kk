@@ -11,7 +11,6 @@ pub type to-backend
 pub type to-frontend
   PersonsFetched(value : list<person>)
 
-
 pub struct person
   name : string
   age  : int32

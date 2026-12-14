@@ -18,6 +18,12 @@ There is a cycle.
 - A `view` function produces an UI that later triggers an `update` function.
 - An `update` function produces the next `State`. And the cycle begins again.
 
+
+![](./oakly-frontend-example.svg)
+
+This example shows a counter application that has a state of type `int` and sends a message `Increase` when you click the + button.
+
+
 ![](./oakly-fullstack-2fe.svg)
 
 The Oakly fullstack extends this idea with multiple of these cycles for a number of frontends all connected to a single backend.

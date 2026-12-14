@@ -46,7 +46,7 @@ fun update-from-frontend(client-id, msg, mo : model)
       val next = mo(persons = mo.persons.minus(of-keys([p])))
       (next, cmd/None)
 
-fun view-update(o : view-model)
+fun update-from-view(o : view-model)
   Broadcast(PersonsFetched(o.person-view.to-list.map(fst)))
 
 fun subscriptions(_)
@@ -57,7 +57,7 @@ fun subscriptions(_)
 
 
 fun main()
-  run-server(init, update, update-from-frontend, build(view), view-update, subscriptions, to-frontend/codec, to-backend/codec, model/codec)
+  run-server(init, update, update-from-frontend, build(view), update-from-view, subscriptions, to-frontend/codec, to-backend/codec, model/codec)
 
 fun view-model/show(o : view-model)
   o.person-view.show()

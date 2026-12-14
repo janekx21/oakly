@@ -138,7 +138,7 @@ pub fun run-server(
   update : (m, i) -> (i, cmd<m, f>),
   update-from-frontend : (client-id, b, i) -> (i, cmd<m,f>),
   view : circuit<i,o>,
-  foo : (o) -> cmd<m,f>,
+  update-from-view : (o) -> cmd<m,f>,
   subscriptions : (i) -> sub<m>,
   ?f/codec : codec<f>,
   ?b/codec : codec<b>,
@@ -172,7 +172,7 @@ pub fun run-server(
               subs := subscriptions(next-model)
 
               running-o := (!running-o).fst.step(next-model)
-              val cmd2 = foo(snd(!running-o))
+              val cmd2 = update-from-view(snd(!running-o))
               
               run-command(next-cmd)
               run-command(cmd2)
@@ -187,7 +187,7 @@ pub fun run-server(
           subs := subscriptions(next-model)
 
           running-o := (!running-o).fst.step(next-model)
-          val cmd2 = foo(snd(!running-o))
+          val cmd2 = update-from-view(snd(!running-o))
 
           run-command(next-cmd)
           run-command(cmd2)
@@ -200,7 +200,7 @@ pub fun run-server(
               subs := subscriptions(next-model)
 
               running-o := (!running-o).fst.step(next-model)
-              val cmd2 = foo(snd(!running-o))
+              val cmd2 = update-from-view(snd(!running-o))
 
               run-command(next-cmd)
               run-command(cmd2)
