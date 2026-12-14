@@ -8,8 +8,15 @@ import circuit-pure
 import stream-pure
 import msgpack
 
+
+// The persisted state
 struct inputs
   persons : zset<person>
+
+pub val inputs/codec : codec<inputs> =
+  record(Inputs)
+    .field("persons", zset/codec(person/codec), persons)
+    .finish
 
 struct outputs
   person-view : zset<person>
@@ -20,24 +27,6 @@ fun app(i : stream-pure/stream<inputs,inputs>) : stream-pure/stream<inputs,outpu
   val person-view = new-persons.stream-pure/integrate()
   person-view.pick(Outputs)
 
-struct model
-  inputs: inputs
-  running: running<inputs,outputs>
-
-pub val inputs/codec : codec<inputs> =
-  record(Inputs)
-    .field("persons", zset/codec(person/codec), persons)
-    .finish
-
-pub val model/codec : codec<model> =
-  record(Model)
-  .field("inputs",inputs/codec,inputs)
-  .field("running",running/codec(),running)
-  .finish
-  .map(fn (m) Model(m.inputs, m.running.step(m.inputs).fst), fn (m) m)
-
-fun running/codec() : codec<running<inputs,outputs>> 
-  Codec(fn (_) Null, fn (_) start(build(app)))
 
 val init =
   (Model(Inputs(empty()), start(build(app))), cmd/None)
@@ -50,24 +39,16 @@ fun update-from-frontend(client-id, msg, mo)
     (mo, cmd/None)
   match msg
     FetchPersons -> 
-      val (running,outputs) = mo.running.step(Inputs(of-keys([])))
-      (mo(running = running), SendToFrontend(client-id, PersonsFetched(outputs.person-view.to-list.map(fst))))
-
+      val (next-model, outputs) =  vupdate(Inputs(from-list([])), mo)
+      (next-model, SendToFrontend(client-id, PersonsFetched(outputs.person-view.to-list.map(fst))))
 
     AddPerson(p) ->
-      val new-inputs = Inputs(of-keys([p]))
-      val (running,outputs) = mo.running.step(new-inputs)
-      val next-model = mo(inputs = Inputs(mo.inputs.persons.plus(new-inputs.persons)), running = running)
-
+      val (next-model, outputs) =  vupdate(Inputs(of-keys([p])), mo)
       (next-model, SendToFrontend(client-id, PersonsFetched(outputs.person-view.to-list.map(fst))))
 
     RemovePerson(p) -> 
-      val new-inputs = Inputs(from-list([(p,-1)]))
-      val (running,outputs) = mo.running.step(new-inputs)
-      val next-model = mo(inputs = Inputs(mo.inputs.persons.plus(new-inputs.persons)), running = running)
-
+      val (next-model, outputs) =  vupdate(Inputs(from-list([(p,-1)])), mo)
       (next-model, SendToFrontend(client-id, PersonsFetched(outputs.person-view.to-list.map(fst))))
-
 
 fun subscriptions(_)
   OnConnect(fn (client-id)
@@ -75,6 +56,27 @@ fun subscriptions(_)
     ()
   )
 
+// --------- Util ---------------
+
+fun vupdate(new-inputs : inputs, mo : model): (model, outputs)
+    val (running,outputs) = mo.running.step(new-inputs)
+    val next-model = mo(inputs = Inputs(mo.inputs.persons.plus(new-inputs.persons)), running = running)
+    (next-model, outputs)
+
+
+struct model
+  inputs: inputs
+  running: running<inputs,outputs>
+
+pub val model/codec : codec<model> =
+  record(Model)
+  .field("inputs",inputs/codec,inputs)
+  .field("running",running/codec(),running)
+  .finish
+  .map(fn (m) Model(m.inputs, m.running.step(m.inputs).fst), fn (m) m)
+
+fun running/codec() : codec<running<inputs,outputs>> 
+  Codec(fn (_) Null, fn (_) start(build(app)))
 
 fun main()
   run-server(init, update, update-from-frontend, subscriptions, to-frontend/codec, to-backend/codec, model/codec)

@@ -132,7 +132,14 @@ fun load(init, o/codec)
   trace(b.show)
   (decode-exn(b,o/codec), cmd/None)
 
-pub fun run-server( init : (o, cmd<m, f>), update : (m, o) -> (o, cmd<m, f>), update-from-frontend : (client-id, b, o) -> (o, cmd<m,f>), subscriptions : (o) -> sub<m>, ?f/codec : codec<f>, ?b/codec : codec<b>, ?o/codec : codec<o>)
+pub fun run-server(
+  init : (o, cmd<m, f>),
+  update : (m, o) -> (o, cmd<m, f>),
+  update-from-frontend : (client-id, b, o) -> (o, cmd<m,f>),
+  subscriptions : (o) -> sub<m>,
+  ?f/codec : codec<f>,
+  ?b/codec : codec<b>,
+  ?o/codec : codec<o>) 
   val (init-model, init-cmd) = load(init, o/codec)
   
   
