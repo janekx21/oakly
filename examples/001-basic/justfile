@@ -13,7 +13,7 @@ backend-watch:
 
 # Build the client once
 client-build:
-    koka -v0 --target jsweb --outputdir dist -c client.kk -r
+    koka -v0 --target jsweb --outputdir dist -c client.kk
 
 # Rebuild the client on changes
 client-watch:

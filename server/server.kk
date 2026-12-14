@@ -8,6 +8,7 @@ import std/os/file
 import std/os/path
 import std/os/dir
 import zset
+import circuit-pure
 
 extern import
   c file "mongoose-inline.c"
@@ -133,22 +134,27 @@ fun load(init, o/codec)
   (decode-exn(b,o/codec), cmd/None)
 
 pub fun run-server(
-  init : (o, cmd<m, f>),
-  update : (m, o) -> (o, cmd<m, f>),
-  update-from-frontend : (client-id, b, o) -> (o, cmd<m,f>),
-  subscriptions : (o) -> sub<m>,
+  init : (i, cmd<m, f>),
+  update : (m, i) -> (i, cmd<m, f>),
+  update-from-frontend : (client-id, b, i) -> (i, cmd<m,f>),
+  view : circuit<i,o>,
+  foo : (o) -> cmd<m,f>,
+  subscriptions : (i) -> sub<m>,
   ?f/codec : codec<f>,
   ?b/codec : codec<b>,
-  ?o/codec : codec<o>) 
-  val (init-model, init-cmd) = load(init, o/codec)
+  ?i/codec : codec<i>) 
+
   
+  val (init-model, init-cmd) = load(init, i/codec)
   
+  val running-o = ref(start(view).step(init-model))
+
   // val (init-model, init-cmd) = init
   val model = ref(init-model)
   val subs = ref(subscriptions(init-model))
   run-command(init-cmd)
   
-  write-file-err(path("main.msgpack").string, encode-exn(!model,o/codec)).untry
+  write-file-err(path("main.msgpack").string, encode-exn(!model,i/codec)).untry
 
   serve-blocking(8000,
     fn (method, path, body)
@@ -164,7 +170,12 @@ pub fun run-server(
               val (next-model, next-cmd) = update(msg(c), !model)
               model := next-model
               subs := subscriptions(next-model)
+
+              running-o := (!running-o).fst.step(next-model)
+              val cmd2 = foo(snd(!running-o))
+              
               run-command(next-cmd)
+              run-command(cmd2)
             _ ->
               trace("do not trigger on connect sub")
           trace("ws open " ++ c.show ++ " " ++ path)
@@ -174,15 +185,25 @@ pub fun run-server(
           val (next-model, next-cmd) = update-from-frontend(c, b-msg, curr-model)
           model := next-model
           subs := subscriptions(next-model)
+
+          running-o := (!running-o).fst.step(next-model)
+          val cmd2 = foo(snd(!running-o))
+
           run-command(next-cmd)
-          write-file-err(path("main.msgpack").string, encode-exn(!model,o/codec)).untry
+          run-command(cmd2)
+          write-file-err(path("main.msgpack").string, encode-exn(!model,i/codec)).untry
         WsClose(c) ->
           match !subs
             OnDisconnect(msg) ->
               val (next-model, next-cmd) = update(msg(c), !model)
               model := next-model
               subs := subscriptions(next-model)
+
+              running-o := (!running-o).fst.step(next-model)
+              val cmd2 = foo(snd(!running-o))
+
               run-command(next-cmd)
+              run-command(cmd2)
             _ ->
               trace("do not trigger on disconnect sub")
           trace("ws close " ++ c.show)
